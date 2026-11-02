@@ -389,6 +389,7 @@ export function normalizeInvoice(invoice: Stripe.Invoice): Invoice {
     // still the same document tomorrow.
     hostedUrl: invoice.hosted_invoice_url ?? null,
     pdfUrl: invoice.invoice_pdf ?? null,
+    nextAttemptAt: null,
   };
 }
 

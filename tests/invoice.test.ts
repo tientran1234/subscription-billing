@@ -5,6 +5,7 @@ import {
   historyOf,
   historyPageOf,
   isIssued,
+  retryOf,
   type Invoice,
   type InvoiceStatus,
 } from "@/domain/invoice";
@@ -17,6 +18,7 @@ const invoice = (over: Partial<Invoice> & { id: string }): Invoice => ({
   currency: "usd",
   hostedUrl: "https://gateway.test/i/one",
   pdfUrl: "https://gateway.test/i/one.pdf",
+  nextAttemptAt: null,
   ...over,
 });
 
@@ -76,6 +78,40 @@ describe("which invoices are history", () => {
     // paid. The rule is domain/currency.ts's, and this is the page using it.
     const paid = invoice({ id: "in_vnd", totalMinor: 490_000, currency: "vnd" });
     expect(formatMoney(paid.totalMinor, paid.currency, "vi")).toContain("490.000");
+  });
+});
+
+describe("when the gateway will try a failed invoice again", () => {
+  const planned = new Date("2026-06-08T09:00:00Z");
+
+  it("reports the attempt the gateway has planned on an invoice still owed", () => {
+    // The answer the dunning mail cannot carry: by the time a customer reads
+    // that a renewal failed, when the card will be tried again has moved on.
+    expect(retryOf(invoice({ id: "in_due", status: "open", nextAttemptAt: planned }))).toEqual({
+      kind: "scheduled",
+      at: planned,
+    });
+  });
+
+  it("reports no attempt on an invoice that is not owed, whatever date it carries", () => {
+    // A gateway may leave the date it last planned on an invoice that has
+    // since been paid or written off. Repeating it would promise a charge that
+    // is never coming, beside a status saying the invoice is settled.
+    const settled: InvoiceStatus[] = ["paid", "void", "uncollectible", "draft"];
+    for (const status of settled) {
+      expect(retryOf(invoice({ id: `in_${status}`, status, nextAttemptAt: planned }))).toEqual({
+        kind: "not_owed",
+      });
+    }
+  });
+
+  it("says no attempt is planned on an invoice still owed, rather than nothing at all", () => {
+    // The end of the schedule, and the one state the customer has to act on
+    // themselves: nothing further is coming, so the invoice is theirs to pay.
+    // Silence here reads as an invoice still being chased.
+    expect(retryOf(invoice({ id: "in_last", status: "open", nextAttemptAt: null }))).toEqual({
+      kind: "unplanned",
+    });
   });
 });
 

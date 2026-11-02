@@ -268,6 +268,26 @@ describe("fake provider", () => {
     ).rejects.toThrow();
   });
 
+  it("plans another attempt at the invoice it holds unpaid, and none at the rest", async () => {
+    // The fixture the account page and the browser suite read a date off. A
+    // gateway plans an attempt at what is owed and nothing at what is settled,
+    // so a fake that dated every row would prove the page draws a date it
+    // would never be given.
+    const provider = new FakeProvider();
+    const { invoices } = await provider.listInvoices({
+      customerRef: "cus_local",
+      limit: INVOICE_HISTORY_LIMIT,
+    });
+
+    const owed = invoices.filter((invoice) => invoice.status === "open");
+    expect(owed).toHaveLength(1);
+    expect(owed[0].nextAttemptAt).toBeInstanceOf(Date);
+
+    for (const invoice of invoices.filter((i) => i.status !== "open")) {
+      expect(invoice.nextAttemptAt).toBeNull();
+    }
+  });
+
   it("hands back the draft it is assembling rather than filtering it out", async () => {
     // The adapter normalizes what the gateway has; which invoices are history
     // is domain/invoice.ts's rule, and an adapter that applied half of it
@@ -471,6 +491,7 @@ describe("stripe invoice normalisation", () => {
       currency: "usd",
       hostedUrl: "https://stripe.test/i/one",
       pdfUrl: "https://stripe.test/i/one.pdf",
+      nextAttemptAt: null,
     });
   });
 
@@ -489,6 +510,21 @@ describe("stripe invoice normalisation", () => {
     expect(
       normalizeInvoice(stripeInvoice({ hosted_invoice_url: null, invoice_pdf: null })),
     ).toMatchObject({ hostedUrl: null, pdfUrl: null });
+  });
+
+  it("carries the attempt Stripe has planned at an invoice it will retry", () => {
+    // Stripe's figure and Stripe's schedule: its retry settings decide when
+    // the card is tried again, and this is the only place that date is read.
+    const invoice = normalizeInvoice(
+      stripeInvoice({ status: "open", next_payment_attempt: 1_800_600_000 }),
+    );
+    expect(invoice.nextAttemptAt).toEqual(new Date(1_800_600_000 * 1000));
+  });
+
+  it("reports no attempt rather than undefined when Stripe has none planned", () => {
+    // Null, like the documents above: the page branches on it, and an invoice
+    // Stripe has stopped retrying is one a customer has to pay themselves.
+    expect(normalizeInvoice(stripeInvoice({ next_payment_attempt: null })).nextAttemptAt).toBeNull();
   });
 
   it("reads a status it does not recognise as a draft", () => {

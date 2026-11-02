@@ -44,6 +44,7 @@ const FAKE_INVOICES: readonly Omit<Invoice, "id" | "hostedUrl" | "pdfUrl">[] = [
     status: "draft",
     totalMinor: 9_900,
     currency: DEFAULT_CURRENCY,
+    nextAttemptAt: null,
   },
   {
     number: "FAKE-0002",
@@ -51,6 +52,7 @@ const FAKE_INVOICES: readonly Omit<Invoice, "id" | "hostedUrl" | "pdfUrl">[] = [
     status: "open",
     totalMinor: 2_900,
     currency: DEFAULT_CURRENCY,
+    nextAttemptAt: null,
   },
   {
     number: "FAKE-0001",
@@ -58,6 +60,7 @@ const FAKE_INVOICES: readonly Omit<Invoice, "id" | "hostedUrl" | "pdfUrl">[] = [
     status: "paid",
     totalMinor: 2_900,
     currency: DEFAULT_CURRENCY,
+    nextAttemptAt: null,
   },
 ];
 

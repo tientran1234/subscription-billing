@@ -38,6 +38,12 @@ export interface Invoice {
   hostedUrl: string | null;
   /** The gateway's hosted PDF, or null when it offers none. */
   pdfUrl: string | null;
+  /**
+   * When the gateway will next attempt payment, or null when it has no attempt
+   * planned. The gateway's own figure: its retry settings decide the schedule,
+   * nothing here does, and this is only ever read back to be shown.
+   */
+  nextAttemptAt: Date | null;
 }
 
 /**
@@ -65,6 +71,45 @@ export const INVOICE_HISTORY_LIMIT = 12;
  */
 export function isIssued(status: InvoiceStatus): boolean {
   return status !== "draft";
+}
+
+/**
+ * Whether another attempt at an invoice is coming, and when.
+ *
+ * A past-due customer has been written to that a renewal failed; what the mail
+ * cannot tell them is whether the card is going to be tried again, because by
+ * the time they read it the answer has moved. This is that answer, and it is
+ * the gateway's: when the retries run is its retry settings' to decide, and
+ * the cancellation they end in arrives here as a webhook like any other.
+ */
+export type InvoiceRetry =
+  /** Nothing is owed on this invoice, so there is no attempt to come. */
+  | { kind: "not_owed" }
+  /** Still owed, and the gateway will try the card again at this instant. */
+  | { kind: "scheduled"; at: Date }
+  /** Still owed, and the gateway has no further attempt planned. */
+  | { kind: "unplanned" };
+
+/**
+ * The attempt the gateway has planned at `invoice`, as the page needs it.
+ *
+ * Only an invoice still owed has one. A gateway may leave the date it last
+ * planned on an invoice that has since been paid, cancelled or written off,
+ * and repeating one there would promise a customer a charge that is never
+ * coming — on a row whose status says it is settled, at that.
+ *
+ * An owed invoice with no date is `unplanned` rather than silence, because
+ * that is the end of the schedule and the one state the customer has to act
+ * on themselves: nothing further is coming, so the invoice is now theirs to
+ * pay. Which of the reasons it is — the retries ran out, or the gateway was
+ * never going to make one — is not something the figure says, so neither does
+ * this: it reports that no attempt is planned and claims nothing about why.
+ */
+export function retryOf(invoice: Invoice): InvoiceRetry {
+  if (invoice.status !== "open") return { kind: "not_owed" };
+  return invoice.nextAttemptAt
+    ? { kind: "scheduled", at: invoice.nextAttemptAt }
+    : { kind: "unplanned" };
 }
 
 /**

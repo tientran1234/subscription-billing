@@ -13,6 +13,8 @@ import { expect, test } from "./fixtures";
 /** What the in-memory gateway holds for every customer. See providers/fake.ts. */
 const ISSUED = { number: "FAKE-0001", total: "$29.00" };
 const DRAFT_TOTAL = "$99.00";
+/** The attempt that gateway plans at its one unpaid invoice. */
+const DUE_NEXT_ATTEMPT = "2026-06-08";
 
 test("lists the issued invoices with the gateway's own documents", async ({
   page,
@@ -58,8 +60,17 @@ test("lists the issued invoices with the gateway's own documents", async ({
     new RegExp(`^https://fake\\.invoice/.*${customerRef}.*\\.pdf$`),
   );
 
-  // The row a past-due customer comes here for, under the status that says so.
-  await expect(page.getByRole("row").filter({ hasText: "FAKE-0002" })).toContainText("Due");
+  // The row a past-due customer comes here for, under the status that says so,
+  // and carrying the date the gateway will try the card again: the one answer
+  // the mail about the failed renewal cannot hold, because it has moved on by
+  // the time the mail is read.
+  const due = page.getByRole("row").filter({ hasText: "FAKE-0002" });
+  await expect(due).toContainText("Due");
+  await expect(due).toContainText(DUE_NEXT_ATTEMPT);
+
+  // And no date on a row that is settled: an attempt on an invoice already
+  // paid is a charge the customer would be waiting for that never comes.
+  await expect(paid).not.toContainText(DUE_NEXT_ATTEMPT);
 
   // And the draft the gateway is assembling for the month in progress, which
   // it hands back along with the rest: an amount nobody has been asked for,
