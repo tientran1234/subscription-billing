@@ -389,7 +389,11 @@ export function normalizeInvoice(invoice: Stripe.Invoice): Invoice {
     // still the same document tomorrow.
     hostedUrl: invoice.hosted_invoice_url ?? null,
     pdfUrl: invoice.invoice_pdf ?? null,
-    nextAttemptAt: null,
+    // Stripe plans this and Stripe moves it: its retry settings say when a
+    // failed charge is tried again, and it clears the field once it has
+    // stopped trying. Null rather than undefined, like the documents above,
+    // because the page branches on it.
+    nextAttemptAt: secondsToDate(invoice.next_payment_attempt) ?? null,
   };
 }
 

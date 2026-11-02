@@ -52,7 +52,10 @@ const FAKE_INVOICES: readonly Omit<Invoice, "id" | "hostedUrl" | "pdfUrl">[] = [
     status: "open",
     totalMinor: 2_900,
     currency: DEFAULT_CURRENCY,
-    nextAttemptAt: null,
+    // A week after it was raised, and only on this row: a gateway plans an
+    // attempt at what is owed and none at what is settled, so dating every
+    // row would let the page draw a date it would never be given.
+    nextAttemptAt: new Date("2026-06-08T00:00:00Z"),
   },
   {
     number: "FAKE-0001",

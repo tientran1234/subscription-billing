@@ -365,6 +365,8 @@ export default async function AccountPage({
           number: t("invoicesNumber"),
           status: t("invoicesStatus"),
           total: t("invoicesTotal"),
+          attempt: t("invoicesAttempt"),
+          attemptUnplanned: t("invoicesAttemptUnplanned"),
           document: t("invoicesDocument"),
           view: t("invoicesView"),
           pdf: t("invoicesPdf"),
