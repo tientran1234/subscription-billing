@@ -143,6 +143,23 @@ read — so that read asks for one row more than it will show, and whether the
 extra row arrives is the answer. An adapter that guessed would offer a link in
 front of the newest invoices, and the window behind it is empty.
 
+A failed renewal is the one row on that page anybody is in a hurry about, so it
+carries the attempt Stripe has planned at it. The mail sent on entering
+`PAST_DUE` cannot hold that answer — by the time it is read the date has moved,
+and it was never ours to state: Stripe's retry settings decide when the card is
+tried again, and Stripe clears the figure once it has stopped trying. So the
+date is read off the invoice along with everything else on it and drawn beside
+what is owed, and an invoice still owed with no date says no attempt is planned
+rather than staying blank, because that row is the one now left to the customer
+to pay. Only an owed invoice carries one at all: a gateway may leave the attempt
+it last planned on an invoice since paid or written off, and repeating it there
+would promise a charge that is never coming, beside a status saying the invoice
+is settled. A column rather than a line under the heading, because the date
+belongs to an invoice and not to the list — a sentence about the month still
+owed would be true only on the window that month falls in and silent on every
+other — and the cell is empty on a settled row rather than dashed, since a mark
+on eleven paid months would be eleven answers to a question one row is asking.
+
 **A trial is the plan, on a status of its own.**
 `trialDays` on a plan is what a checkout asks the gateway for, read off
 `PLANS` rather than accepted from the route, so nobody can ask for a longer
@@ -599,8 +616,9 @@ src/
     subscription.ts    status enum + legal transitions + event mapping
     entitlements.ts    plans, features, quotas; entitlements as a pure function
     currency.ts        the currencies we sell in, and what a minor unit is worth
-    invoice.ts         what an invoice history is, what is not in one, and
-                       where the windows either side of this one begin
+    invoice.ts         what an invoice history is, what is not in one, where
+                       the windows either side begin, and whether another
+                       attempt at an invoice is coming
     overage.ts         what is owed past the quota, and when a month may be billed
     spend-cap.ts       the ceiling a workspace sets on what it will be billed
     cap-warning.ts     which line of that ceiling is worth writing to them about,
@@ -730,12 +748,16 @@ on every push, and the end-to-end suite beside it in a job with a browser.
 ## What is deliberately not here
 
 - **A dunning schedule.** Entering `PAST_DUE` and leaving it now mails the
-  customer, but nothing here decides when the retries run out: Stripe's own
-  retry settings do, and the cancellation they end in arrives as a webhook like
-  any other. The mails are composed in the language the workspace recorded, and
+  customer, and the account page says when Stripe will try the card again, but
+  nothing here decides when the retries run out: Stripe's own retry settings
+  do, and the cancellation they end in arrives as a webhook like any other. The
+  date is read off the invoice and shown, never set, and a row Stripe has
+  stopped retrying says so — what follows it is an invoice the customer pays
+  themselves or a cancellation we are told about, and neither is on a clock
+  kept here. The mails are composed in the language the workspace recorded, and
   choosing one writes it across to Stripe's customer record so the receipt and
   the card-expiry warning Stripe sends itself match; what is missing here is
-  the schedule, not the language it is announced in.
+  the schedule, not the language it is announced in or the next date on it.
 - **Tax and receipts.** Stripe Tax and Stripe's hosted documents cover this
   better than an application ever will. The account page lists the invoices and
   links to each one, but nothing here composes a document, works out what is
