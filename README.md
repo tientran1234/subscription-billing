@@ -1,5 +1,7 @@
 # subscription-billing
 
+[![CI](https://github.com/tientran1234/subscription-billing/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tientran1234/subscription-billing/actions/workflows/ci.yml)
+
 A small SaaS billing slice, built to be correct where billing usually goes wrong:
 duplicate webhooks, webhooks that arrive out of order, and access that outlives
 the subscription that paid for it.
